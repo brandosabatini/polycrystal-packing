@@ -17,6 +17,7 @@ LIB = None
 
 
 def init(extra):
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
     global LIB
     LIB = assemble(os.path.join(ROOT, "data/polycrystal_sweep.json"),
                    [os.path.join(ROOT, "data/jamming.json")] + extra)
@@ -27,16 +28,18 @@ def arr(sq):
 
 
 def job(args):
-    n, mode = args
-    rng = np.random.default_rng(n)
+    n, mode = args[0], args[1]
+    rnd = args[2] if len(args) > 2 else 0
+    rng = np.random.default_rng(n * 1000 + rnd)
     starts = []
     x, y, t = arr(LIB.squares(n))
     L0 = LIB.L[n]
     starts.append((x, y, t, 0.0))
     starts.append((x, y, t, 0.02))
-    if mode == "full":
+    if mode in ("full", "deep"):
         starts.append((x, y, t, 0.05))
-        for h in (1, 2, 3):
+        hs = (1, 2, 3) if mode == "full" else tuple(int(v) for v in rng.choice(np.arange(1, 9), 4, replace=False))
+        for h in hs:
             if n + h <= 1000:
                 X, Y, T = arr(LIB.squares(n + h))
                 keep = np.sort(rng.choice(n + h, n, replace=False))
@@ -45,8 +48,8 @@ def job(args):
     for k, (X, Y, T, jit) in enumerate(starts):
         Ls = side_length(X, Y, T)
         f = 1 + 1e-9
-        L, bx, by, bt = compress(X * f, Y * f, T, Ls * f + 1e-9, steps=25 if mode == "full" else 12,
-                                 jitter=jit, seed=k)
+        L, bx, by, bt = compress(X * f, Y * f, T, Ls * f + 1e-9, steps=12 if mode == "quick" else 25,
+                                 jitter=jit, seed=k + 100 * rnd)
         if L < best[0] - 1e-9:
             best = (L, [(float(a), float(b), float(c)) for a, b, c in zip(bx, by, bt)])
     return n, L0, best[0], best[1]
