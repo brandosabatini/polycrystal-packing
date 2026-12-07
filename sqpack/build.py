@@ -105,17 +105,21 @@ def assemble(poly_json=None, jam_json=None, verbose=True):
     if poly_json and os.path.exists(poly_json):
         for k, (s, params) in json.load(open(poly_json)).items():
             lib.offer(int(k), float(s), ("poly", (float(s), *params)))
-    if jam_json and os.path.exists(jam_json):
-        for k, v in json.load(open(jam_json)).items():
+    if isinstance(jam_json, str):
+        jam_json = jam_json.split(",")
+    for jf in (jam_json or []):
+        if not os.path.exists(jf):
+            continue
+        for k, v in json.load(open(jf)).items():
             sq, L = normalise([tuple(p) for p in v])
-            lib.offer(int(k), L, ("jam", sq))
+            lib.offer(int(k), L * (1 + 2 * INFLATE), ("jam", sq))
     # composition fix-point
     for _ in range(6):
         changed = False
         for n in range(1, N + 1):
             L = lib.L[n]
             F = math.floor(L + 1e-12)
-            for q in range(1, 4):
+            for q in range(1, 32):
                 m = n + q * int(math.floor(L + q + 1e-12)) + q * F
                 if m <= N:
                     changed |= lib.offer(m, L + q, ("ext", n, q))

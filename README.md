@@ -8,7 +8,8 @@ axis-aligned square. Score = Σₙ (L/√n − 1), lower is better.
 | Version | Local score (exact validator) | Notes |
 |---|---|---|
 | grid baseline | 28.9376699165 | matches the public grid notebooks to 10 decimals |
-| **v0.1 polycrystal + composition** | **23.0316995273** | 711 of 1000 puzzles beat the grid; 0 invalid |
+| v0.1 polycrystal + composition | 23.0316995273 | 711 of 1000 puzzles beat the grid |
+| **v0.2 + soft-to-rigid compression** | **22.9772015561** | 0 invalid, smallest gap between squares 1.9e-10 |
 
 For reference, on 2026-12-06 the public notebooks scored about 22.0815 and the
 leaderboard leader 22.0351. This is an original from-scratch baseline. It is
@@ -60,6 +61,20 @@ can find tilt angles that lattice constructions miss. At present it beats the
 constructions on only one puzzle. It is the base for the next stage (see the
 roadmap).
 
+### Soft-to-rigid compression (`sqpack/soft.py`)
+
+The squares get a soft repulsive potential equal to the squared SAT
+penetration depth, with analytic gradients (checked against finite
+differences in `tests/test_soft.py`). The box is shrunk a little, the system
+relaxes with L-BFGS, and the smaller box is kept only if the relaxed state is
+exactly overlap-free. The step adapts (×1.5 on success, ×0.4 on failure).
+Starts include the current best packing, jittered copies of it, and "vacancy"
+starts: packings of n+1 to n+3 with random squares removed.
+
+This rediscovers the best-known sides for n = 37 (6.5988) and 50 (7.5988), and
+it improves 60 puzzles directly, among them n = 11, 19, 54, 69, 70, 87 and 88.
+Epitaxial growth then carries those gains up to larger n (`make soft`).
+
 ## CMS-style two-level trigger validator (`sqpack/validate.py`)
 
 This design comes from the CMS DAQ: a fast first level throws out most of the
@@ -81,6 +96,7 @@ on the forum). The cost is about 6·10⁻⁹ in L per puzzle.
 pip install -r requirements.txt
 make test          # unit tests, including classical records
 make sweep         # optional: regenerate data/polycrystal_sweep.json (~5 min, 4 cores)
+make soft          # optional: regenerate data/soft.json (~1.5 h, 4 cores)
 make submission    # writes submission.csv (~35 MB)
 make validate      # exact score
 # or: docker build -t polycrystal . && docker run --rm polycrystal
@@ -89,8 +105,8 @@ make validate      # exact score
 ## Roadmap toward the top of the leaderboard
 
 1. **Contact-graph SLP polish**: linearise the active SAT contacts and shrink L
-   with an LP (HiGHS) inside a trust region. This is what top public notebooks
-   do. Our constructions supply the contact graphs.
+   with an LP (HiGHS) inside a trust region, finishing what the soft
+   compression starts.
 2. **Low-angle grain boundaries**: tilt angles other than 45° (the n=11, 17,
    18 and 68/86 records use 40.18° and arcsin((√7−1)/4)). Start jamming runs
    from polycrystal seeds instead of random fluid.

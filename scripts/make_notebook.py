@@ -13,15 +13,15 @@ def code(s):
 
 cells = [md(open(os.path.join(ROOT, "notebooks", "WRITEUP.md")).read())]
 cells.append(code("import os, sys\nos.makedirs('sqpack', exist_ok=True); os.makedirs('data', exist_ok=True)\n!pip -q install mpmath numba 2>/dev/null || true"))
-for mod in ["__init__", "validate", "polycrystal", "jamming", "sweep", "build"]:
+for mod in ["__init__", "validate", "polycrystal", "jamming", "soft", "sweep", "build"]:
     src = open(os.path.join(ROOT, "sqpack", mod + ".py")).read()
     cells.append(code(f"%%writefile sqpack/{mod}.py\n" + src))
-jam = open(os.path.join(ROOT, "data", "jamming.json")).read()
-cells.append(code("%%writefile data/jamming.json\n" + jam))
+for f in ["jamming.json", "soft.json"]:
+    cells.append(code(f"%%writefile data/{f}\n" + open(os.path.join(ROOT, "data", f)).read()))
 cells.append(md("## 1. Polycrystal sweep (about 5 minutes on Kaggle's 4 CPUs)"))
 cells.append(code("!python -m sqpack.sweep data/polycrystal_sweep.json 1 31"))
 cells.append(md("## 2. Compose (drop + epitaxial growth), write the CSV and validate exactly"))
-cells.append(code("!python -m sqpack.build data/polycrystal_sweep.json data/jamming.json submission.csv\n!python -m sqpack.validate submission.csv | tail -3"))
+cells.append(code("!python -m sqpack.build data/polycrystal_sweep.json data/jamming.json,data/soft.json submission.csv\n!python -m sqpack.validate submission.csv | tail -3"))
 cells.append(md("## 3. Look at a few packings"))
 cells.append(code('''import matplotlib.pyplot as plt, matplotlib.patches as mp, math
 from sqpack.validate import read_submission, corners

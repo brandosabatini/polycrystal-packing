@@ -3,8 +3,9 @@
 *Brando Marzio Sabatini, computing infrastructure engineer, CMS DAQ at CERN*
 
 This notebook builds every packing from scratch and does not merge anyone
-else's packings. It runs end to end in about 6 minutes on Kaggle CPUs.
-**Local exact score: 23.0317** (grid baseline: 28.9377).
+else's packings. It runs end to end in about 6 minutes on Kaggle CPUs. The slow
+compression results are embedded as data.
+**Local exact score: 22.9772** (grid baseline: 28.9377).
 
 ## Why "polycrystal"?
 
@@ -37,6 +38,16 @@ move is checked exactly, the box side fluctuates against a pressure ramped over
 the protocol used to compress hard-polygon colloids. At present it improves
 only the hardest small puzzles. The next step is to seed it with polycrystals.
 
+## Soft-to-rigid compression
+
+Next, the squares become soft: overlapping squares are penalised by the
+squared penetration depth. The box is shrunk a little, the system relaxes
+with L-BFGS (analytic gradients), and the smaller box is kept only if the
+result is exactly overlap-free. Seeding with jittered packings and with
+**vacancies** (packings of n+1 to n+3 with squares removed) lets the crystal
+anneal its defects. This rediscovers the best-known n = 37 and 50 packings and
+improves 60 puzzles directly, plus more through epitaxial growth.
+
 ## A two-level trigger for validity
 
 At CMS, a fast Level-1 trigger rejects most events and the High-Level Trigger
@@ -54,11 +65,11 @@ float64 round trip.
 
 | Range of n | Grid | This notebook |
 |---|---|---|
-| 1–100 | 7.673 | 6.412 |
-| 101–300 | 7.253 | 5.639 |
-| 301–600 | 7.029 | 5.522 |
-| 601–1000 | 6.983 | 5.459 |
-| **Total** | **28.938** | **23.032** |
+| 1–100 | 7.673 | 6.375 |
+| 101–300 | 7.253 | 5.624 |
+| 301–600 | 7.029 | 5.520 |
+| 601–1000 | 6.983 | 5.458 |
+| **Total** | **28.938** | **22.977** |
 
 Code (GPL-3.0), Docker image, CI and tests: see the GitHub repository
 `brandosabatini/polycrystal-packing`.
